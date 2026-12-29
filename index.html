@@ -5,9 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fôlego planejador diário</title>
 <meta name="claude:search" content="Planejador diário que monta a grade do dia sozinho a partir de duração e prioridade, refaz tudo quando algo atrasa, mostra só as tarefas que combinam com a energia atual e trata metas semanais como saldo de horas. Também: agenda, lista de tarefas, time blocking, to-do.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Fôlego">
+<meta name="theme-color" content="#ffcf33" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#33290a" media="(prefers-color-scheme:dark)">
 <style>
+@font-face{font-family:Rubik;src:url(rubik.woff2) format('woff2');font-weight:400 700;font-display:swap}
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#14151c);--ink:light-dark(#171a2b,#f1f1f5);--mut:light-dark(#5a5e73,#a5a8ba);
 --line:light-dark(#dddfe8,#33364a);--soft:light-dark(#f3f3f7,#1f212d);
@@ -32,7 +37,7 @@ input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px s
 /* topo */
 header{background:var(--top);color:var(--topink);position:sticky;top:0;z-index:5}
 .w{max-width:1040px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left))}
-header .w{padding-block:12px 0}
+header .w{padding-block:calc(12px + env(safe-area-inset-top,0px)) 0}
 header h1{font-size:24px;font-weight:700;margin-right:auto}
 #bt{background:transparent;border-color:currentColor;display:flex;gap:9px;align-items:center}
 #sos{background:var(--sos);color:#fff;border-color:var(--sos);font-weight:600}
@@ -433,7 +438,7 @@ function exemplos(){[['Escrever proposta do cliente',90,3,3,'trab'],['Responder 
   .forEach(([nome,dur,prio,en,area,hora=null])=>criar({hora,nome,dur,prio,en,area:A(area)?area:null,dia:hoje(),ex:1}))}
 
 /* ---------- cliques ---------- */
-const X={ir:id=>ir(id),bat:n=>{bateria=+n;espiar=null;replanejar();salvar();render()},trocarBat(){bateria=null;ir('agora')},espiar:n=>{espiar=+n;render()},
+const X={recarregar:()=>location.reload(),ir:id=>ir(id),bat:n=>{bateria=+n;espiar=null;replanejar();salvar();render()},trocarBat(){bateria=null;ir('agora')},espiar:n=>{espiar=+n;render()},
   sos:abrirSOS,sosmin(id){const inp=$('#sosn'),m=id!=null?+id:+inp?.value;if(id==null&&!(m>=5&&m<=720))return inp.focus();const md=$('#dlg input[name=modo]:checked')?.value||'imprevisto';reorganizar(m?md:'agora',m)},
   estender(f){mudar(()=>{S.extra={dia:hoje(),fim:+f}});$('#dlg').close();toast(`Dia estendido até ${hm(+f)}.`,[['Desfazer','undo']])},
   sobraAmanha(d){d=d||hoje();const n=planoDe(d).sobra;mudar(()=>n.forEach(id=>{const t=T(id);if(S.ativa?.t===id)pausarSe();t.dia=mais(d,1);t.adiada=(t.adiada||0)+1}));$('#dlg').close();toast(n.length>1?`${n.length} tarefas passadas para o dia seguinte.`:'Tarefa passada para o dia seguinte.',[['Desfazer','undo']])},
@@ -463,6 +468,11 @@ addEventListener('storage',e=>{if(e.key===KEY){S=ler();hist=[];render()}});
 let ultMin=minAgora();
 setInterval(()=>{relogio();const n=minAgora();if(n!==ultMin){ultMin=n;virarDia();if(!$('#dlg').open)render()}},1000);
 virarDia();salvar();render();
+// uso sem internet (só quando aberto por um endereço, não pelo arquivo)
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='versao-nova')toast('Chegou uma versão nova do app.',[['Atualizar','recarregar']])});
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.storage?.persist?.().catch(()=>{})}
 </script>
 </body>
 </html>
